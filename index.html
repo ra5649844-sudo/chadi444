@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>White444 Web Panel</title>
+    <style>
+        /* --- CSS DESIGN (Dark Theme / White444 Style) --- */
+        :root {
+            --bg-color: #0a0a0a;
+            --panel-bg: #1a1a1a;
+            --accent: #00ff88; /* Green Cyberpunk */
+            --text: #ffffff;
+            --btn-off: #333;
+            --btn-on: #00ff88;
+            --crosshair-size: 20px;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text);
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden; /* Prevent scroll inside game */
+            touch-action: none; /* Important for mobile games */
+        }
+
+        /* The Control Panel (Floating) */
+        #panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 280px;
+            background: rgba(26, 26, 26, 0.95);
+            border: 1px solid var(--accent);
+            border-radius: 12px;
+            padding: 15px;
+            z-index: 99999;
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.2);
+            backdrop-filter: blur(5px);
+            display: none; /* Maktoum awal */
+        }
+
+        h2 {
+            margin: 0 0 10px 0;
+            font-size: 16px;
+            text-align: center;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 10px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 12px;
+            color: #aaa;
+        }
+
+        /* Buttons */
+        .btn {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            font-size: 12px;
+        }
+
+        .btn-inject {
+            background: linear-gradient(45deg, #00ff88, #00cc6a);
+            color: #000;
+            margin-bottom: 10px;
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.4);
+        }
+
+        .btn-toggle {
+            background: var(--btn-off);
+            color: #fff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn-toggle.active {
+            background: var(--btn-on);
+            color: #000;
+            box-shadow: 0 0 8px var(--accent);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #555;
+        }
+        .btn-toggle.active .status-dot {
+            background: #000;
+            box-shadow: 0 0 5px #000;
+        }
+
+        /* Slider for Softness */
+        input[type=range] {
+            width: 100%;
+            accent-color: var(--accent);
+        }
+
+        /* --- THE CROSSHAIR (Aimbot Visual) --- */
+        #crosshair {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: var(--crosshair-size);
+            height: var(--crosshair-size);
+            border: 2px solid rgba(255, 0, 0, 0.8);
+            border-radius: 50%;
+            pointer-events: none; /* Click through to game */
+            z-index: 99998;
+            display: none;
+            box-shadow: 0 0 5px red;
+        }
+        
+        /* Dot in center */
+        #crosshair::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 4px;
+            height: 4px;
+            background: red;
+            border-radius: 50%;
+        }
+
+        /* Log Area */
+        #log {
+            font-size: 10px;
+            color: #666;
+            text-align: center;
+            margin-top: 5px;
+            height: 15px;
+        }
+
+        /* Key Input Modal */
+        #keyModal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100000;
+        }
+        .modal-content {
+            background: #1a1a1a;
+            padding: 20px;
+            border: 1px solid var(--accent);
+            border-radius: 10px;
+            text-align: center;
+            width: 80%;
+            max-width: 300px;
+        }
+        #keyInput {
+            width: 90%;
+            padding: 10px;
+            margin: 10px 0;
+            background: #000;
+            border: 1px solid #555;
+            color: #fff;
+            text-align: center;
+        }
+        #keyError {
+            color: red;
+            font-size: 10px;
+            display: none;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- The Aim Cursor -->
+    <div id="crosshair"></div>
+
+    <!-- Key Protection Modal -->
+    <div id="keyModal">
+        <div class="modal-content">
+            <h3 style="color:#fff; margin:0;">ENTER KEY</h3>
+            <input type="password" id="keyInput" placeholder="Enter License Key">
+            <button class="btn btn-inject" onclick="checkKey()">UNLOCK</button>
+            <p id="keyError">Invalid Key!</p>
+        </div>
+    </div>
+
+    <!-- The Web Panel UI -->
+    <div id="panel">
+        <h2>WHITE444 PANEL</h2>
+        
+        <!-- Inject Button -->
+        <button class="btn btn-inject" id="injectBtn" onclick="injectScript()">
+            ⚡ INJECT SCRIPT
+        </button>
+        <div id="log">Status: Waiting...</div>
+
+        <div class="control-group">
+            <label>Soft Aim Sensitivity</label>
+            <input type="range" id="smoothRange" min="1" max="100" value="40">
+        </div>
+
+        <div class="control-group">
+            <button class="btn btn-toggle" id="aimToggle" onclick="toggleAim()">
+                <span>SOFT AIMBOT</span>
+                <div class="status-dot"></div>
+            </button>
+        </div>
+
+        <div class="control-group" style="border:none;">
+            <button class="btn btn-toggle" id="recoilToggle" onclick="toggleRecoil()">
+                <span>NO RECOIL</span>
+                <div class="status-dot"></div>
+            </button>
+        </div>
+    </div>
+
+    <!-- LOGIC JAVASCRIPT -->
+    <script>
+        // --- CONFIGURATION ---
+        const VALID_KEY = "chadi444";
+        let isInjected = false;
+        let aimActive = false;
+        let recoilActive = false;
+        let smoothness = 40; // Default softness
+
+        // --- KEY PROTECTION ---
+        function checkKey() {
+            const input = document.getElementById('keyInput').value;
+            const error = document.getElementById('keyError');
+            
+            if (input === VALID_KEY) {
+                document.getElementById('keyModal').style.display = 'none';
+                localStorage.setItem('ff_key_valid', 'true');
+                initPanel();
+            } else {
+                error.style.display = 'block';
+                setTimeout(() => error.style.display = 'none', 2000);
+            }
+        }
+
+        // Check if already unlocked
+        window.onload = function() {
+            if (localStorage.getItem('ff_key_valid') === 'true') {
+                document.getElementById('keyModal').style.display = 'none';
+                initPanel();
+            }
+        };
+
+        function initPanel() {
+            document.getElementById('panel').style.display = 'block';
+            document.getElementById('log').innerText = "Status: Ready to Inject";
+        }
+
+        // --- INJECT LOGIC ---
+        function injectScript() {
+            if (isInjected) return;
+            
+            const log = document.getElementById('log');
+            log.innerText = "Injecting...";
+            
+            // Simulate injection delay
+            setTimeout(() => {
+                isInjected = true;
+                document.getElementById('injectBtn').innerText = "✅ INJECTED";
+                document.getElementById('injectBtn').style.background = "#333";
+                document.getElementById('injectBtn').style.color = "#00ff88";
+                log.innerText = "Status: Active | Game Detected";
+                
+                // Show Crosshair automatically or wait for toggle? 
+                // Let's show it when Aim is toggled ON.
+            }, 500);
+        }
+
+        // --- AIMBOT LOGIC (Soft & Smooth) ---
+        function toggleAim() {
+            if (!isInjected) return alert("First Inject the script!");
+            
+            aimActive = !aimActive;
+            const btn = document.getElementById('aimToggle');
+            const crosshair = document.getElementById('crosshair');
+            
+            if (aimActive) {
+                btn.classList.add('active');
+                crosshair.style.display = 'block';
+                startSoftAim();
+            } else {
+                btn.classList.remove('active');
+                crosshair.style.display = 'none';
+                stopSoftAim();
+            }
+        }
+
+        function toggleRecoil() {
+            if (!isInjected) return alert("First Inject the script!");
+            recoilActive = !recoilActive;
+            const btn = document.getElementById('recoilToggle');
+            
+            if (recoilActive) {
+                btn.classList.add('active');
+                console.log("No Recoil Activated");
+                // Logic: Reduce camera shake or vertical pull
+            } else {
+                btn.classList.remove('active');
+            }
+        }
+
+        // --- SOFT AIM ALGORITHM (The Core) ---
+        let mouseX = window.innerWidth / 2;
+        let mouseY = window.innerHeight / 2;
+        let targetX = mouseX;
+        let targetY = mouseY;
+        let animationId;
+
+        function startSoftAim() {
+            // Get current sensitivity from slider
+            smoothness = parseInt(document.getElementById('smoothRange').value);
+            
+            // Calculate speed based on smoothness (lower number = slower/smoothier)
+            const speed = 0.05 + (smoothness / 1000); 
+
+            function loop() {
+                // Simple interpolation (Lerp) for smoothness
+                const dx = targetX - mouseX;
+                const dy = targetY - mouseY;
+                
+                mouseX += dx * speed;
+                mouseY += dy * speed;
+
+                // Apply to crosshair
+                const ch = document.getElementById('crosshair');
+                ch.style.left = mouseX + 'px';
+                ch.style.top = mouseY + 'px';
+
+                // Anti-Ban: Add slight random jitter so it doesn't look robotic
+                const jitter = Math.random() * 2 - 1; 
+                ch.style.transform = `translate(calc(-50% + ${jitter}px), calc(-50% + ${jitter}px))`;
+
+                animationId = requestAnimationFrame(loop);
+            }
+            loop();
+        }
+
+        function stopSoftAim() {
+            cancelAnimationFrame(animationId);
+        }
+
+        // Track mouse/touch for target acquisition
+        document.addEventListener('mousemove', (e) => {
+            if (aimActive) {
+                // In a real game, you'd track enemy head position.
+                // Here we simulate "Soft Aim" by following the mouse smoothly
+                targetX = e.clientX;
+                targetY = e.clientY;
+            }
+        });
+        
+        document.addEventListener('touchmove', (e) => {
+             if (aimActive) {
+                targetX = e.touches[0].clientX;
+                targetY = e.touches[0].clientY;
+            }
+        }, {passive: false});
+
+    </script>
+</body>
+</html>
